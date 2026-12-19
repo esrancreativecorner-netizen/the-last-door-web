@@ -1,0 +1,174 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>THE LAST DOOR</title>
+<link rel="icon" href="data:,">
+<style>
+  *{margin:0;padding:0;box-sizing:border-box}
+  html,body{width:100%;height:100%;overflow:hidden;background:#000;font-family:Georgia,'Times New Roman',serif;color:#d8cfc0}
+  #game{position:fixed;inset:0}
+  canvas{display:block}
+  .overlay{position:fixed;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;background:radial-gradient(ellipse at center,rgba(10,8,6,.82) 0%,rgba(0,0,0,.97) 100%);z-index:20;text-align:center;padding:20px}
+  .hidden{display:none!important}
+  h1.title{font-size:64px;letter-spacing:14px;color:#c8b98a;text-shadow:0 0 34px rgba(200,160,60,.35),0 2px 0 #000;margin-bottom:6px;font-weight:normal}
+  .subtitle{font-size:15px;letter-spacing:4px;color:#8a7f68;margin-bottom:34px;font-style:italic}
+  .btn{display:block;width:300px;margin:7px auto;padding:12px 18px;background:rgba(30,24,16,.85);border:1px solid #6b5a38;color:#e3d6b8;font-family:inherit;font-size:17px;letter-spacing:2px;cursor:pointer;transition:all .15s}
+  .btn:hover{background:rgba(80,60,28,.9);border-color:#c8a75a;color:#fff2d8}
+  .btn:disabled{opacity:.35;cursor:default}
+  .diffrow{display:flex;gap:10px;justify-content:center;margin:6px 0 14px}
+  .diffbtn{padding:9px 22px;background:rgba(30,24,16,.85);border:1px solid #6b5a38;color:#b8a888;font-family:inherit;font-size:15px;letter-spacing:2px;cursor:pointer}
+  .diffbtn.sel{background:rgba(120,88,34,.95);color:#fff2d8;border-color:#e0bc6a}
+  .small{font-size:13px;color:#7d7260;margin-top:18px;line-height:1.7;max-width:640px}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  #crosshair{position:absolute;left:50%;top:50%;width:5px;height:5px;margin:-2px;border-radius:50%;background:rgba(230,220,195,.85);box-shadow:0 0 6px #000}
+  #objective{position:absolute;top:18px;left:20px;max-width:430px;background:rgba(8,6,4,.55);border-left:3px solid #a8874a;padding:9px 13px;font-size:15px;line-height:1.45;color:#e8dcc0}
+  #objective b{color:#c8a75a;letter-spacing:2px;font-size:12px;display:block;margin-bottom:2px}
+  #minimap{position:absolute;top:48px;right:22px;width:168px;height:132px}
+  #areaName{position:absolute;top:18px;right:22px;font-size:14px;letter-spacing:3px;color:#a99a7a;text-transform:uppercase;text-shadow:0 1px 3px #000}
+  #prompt{position:absolute;left:50%;bottom:19%;transform:translateX(-50%);background:rgba(8,6,4,.72);border:1px solid rgba(168,135,74,.6);padding:8px 18px;font-size:16px;color:#f0e4c8;white-space:nowrap}
+  #toast{position:absolute;left:50%;bottom:11%;transform:translateX(-50%);font-size:17px;color:#ffe9b8;text-shadow:0 2px 8px #000;opacity:0;transition:opacity .4s;text-align:center;max-width:80%}
+  #bars{position:absolute;left:20px;bottom:20px;width:210px}
+  .barwrap{margin-top:7px}
+  .barlabel{font-size:11px;letter-spacing:2px;color:#a99a7a;margin-bottom:2px}
+  .bar{height:8px;background:rgba(255,255,255,.12);border:1px solid rgba(255,255,255,.18)}
+  .barfill{height:100%;transition:width .15s}
+  #staminaFill{background:#8fae6a}#batteryFill{background:#e0bc6a}#healthFill{background:#b0483e}
+  #dangerVignette{position:absolute;inset:0;box-shadow:inset 0 0 180px rgba(160,0,0,.0);transition:box-shadow .3s}
+  #hideVignette{position:absolute;inset:0;background:repeating-linear-gradient(90deg,rgba(0,0,0,.96) 0 46px,rgba(0,0,0,.55) 46px 58px)}
+  #fadeBlack{position:fixed;inset:0;background:#000;z-index:15;pointer-events:none;opacity:1;transition:opacity 1.4s}
+  .panel{background:rgba(16,12,8,.96);border:1px solid #6b5a38;padding:28px 34px;max-width:680px;max-height:86vh;overflow:auto;text-align:left}
+  .panel h2{color:#c8a75a;letter-spacing:3px;font-weight:normal;margin-bottom:14px;text-align:center}
+  .noteText{font-size:17px;line-height:1.75;color:#e8dcc0;white-space:pre-line}
+  .invItem{display:flex;justify-content:space-between;align-items:center;gap:14px;padding:9px 10px;border:1px solid rgba(107,90,56,.5);margin:6px 0;background:rgba(30,24,16,.6)}
+  .invItem .nm{font-size:16px;color:#f0e4c8}.invItem .ds{font-size:13px;color:#9c8f74}
+  .invItem button{padding:6px 14px;background:rgba(80,60,28,.9);border:1px solid #a8874a;color:#ffe9b8;font-family:inherit;cursor:pointer;font-size:14px}
+  .setrow{display:flex;align-items:center;justify-content:space-between;gap:20px;margin:13px 0;font-size:16px}
+  .setrow input[type=range]{width:220px;accent-color:#c8a75a}
+  #codeDisplay{font-size:44px;letter-spacing:16px;color:#ffe9b8;margin:14px 0;min-height:56px}
+  .introLine{font-size:21px;line-height:1.9;color:#e8dcc0;max-width:720px;font-style:italic}
+  #endingTitle{font-size:46px;letter-spacing:8px;color:#c8b98a;margin-bottom:16px}
+  kbd{background:#2a2114;border:1px solid #6b5a38;padding:1px 7px;border-radius:3px;font-family:inherit;color:#ffe9b8}
+</style>
+</head>
+<body>
+<div id="game"></div>
+<div id="hud" class="hidden">
+  <div id="dangerVignette"></div>
+  <div id="hideVignette" class="hidden"></div>
+  <div id="crosshair"></div>
+  <div id="objective"><b>OBJECTIVE</b><span id="objectiveText"></span></div>
+  <div id="areaName"></div>
+  <canvas id="minimap" width="168" height="132"></canvas>
+  <div id="prompt" class="hidden"></div>
+  <div id="toast"></div>
+  <div id="bars">
+    <div class="barwrap"><div class="barlabel">HEALTH</div><div class="bar"><div class="barfill" id="healthFill" style="width:100%"></div></div></div>
+    <div class="barwrap"><div class="barlabel">STAMINA</div><div class="bar"><div class="barfill" id="staminaFill" style="width:100%"></div></div></div>
+    <div class="barwrap"><div class="barlabel">FLASHLIGHT <span id="batteryCount"></span></div><div class="bar"><div class="barfill" id="batteryFill" style="width:100%"></div></div></div>
+  </div>
+</div>
+<div id="fadeBlack"></div>
+
+<div id="menu" class="overlay">
+  <h1 class="title">THE LAST DOOR</h1>
+  <div class="subtitle">She is still waiting for someone to open the door.</div>
+  <div class="diffrow">
+    <button class="diffbtn" data-diff="easy">EASY</button>
+    <button class="diffbtn sel" data-diff="medium">MEDIUM</button>
+    <button class="diffbtn" data-diff="hard">HARD</button>
+  </div>
+  <button class="btn" id="btnNew">NEW GAME</button>
+  <button class="btn" id="btnContinue">CONTINUE</button>
+  <button class="btn" id="btnHow">HOW TO PLAY</button>
+  <button class="btn" id="btnSettings">SETTINGS</button>
+  <div class="small">Headphones recommended. A first-person horror story in one house, one night, three endings.</div>
+</div>
+
+<div id="howto" class="overlay hidden"><div class="panel">
+  <h2>HOW TO PLAY</h2>
+  <div class="noteText"><kbd>W A S D</kbd> move &nbsp; <kbd>Mouse</kbd> look &nbsp; <kbd>Shift</kbd> run (loud!)
+<kbd>C</kbd> / <kbd>Ctrl</kbd> crouch (quiet) &nbsp; <kbd>E</kbd> interact / grab / drop &nbsp; <kbd>F</kbd> flashlight
+<kbd>M</kbd> light a match &nbsp; <kbd>Click</kbd> / <kbd>R</kbd> throw held object &nbsp; hold <kbd>Q</kbd> + mouse inspect it
+<kbd>Tab</kbd> / <kbd>I</kbd> inventory &nbsp; <kbd>Esc</kbd> pause
+
+Almost every small object can be picked up. A thrown bottle or tin can makes
+noise where it lands — she will go and look. Use that. Candles can be lit.
+
+The Ghost haunts both floors of the Chowdhury mansion. She sees movement and
+light, and she hears running. Crouch to move quietly. Hide in wardrobes or
+under beds — but never while she is watching you climb in. If she catches
+you, you will wake at the last checkpoint. Light switches work once the
+power is restored; the mini-map (top right) fills in as you explore.
+
+Learn who she was. Then find the last door.</div>
+  <button class="btn" id="btnHowBack">BACK</button>
+</div></div>
+
+<div id="settings" class="overlay hidden"><div class="panel">
+  <h2>SETTINGS</h2>
+  <div class="setrow"><span>Mouse sensitivity</span><input type="range" id="setSens" min="0.3" max="2.5" step="0.1" value="1"></div>
+  <div class="setrow"><span>Music volume</span><input type="range" id="setMusic" min="0" max="1" step="0.05" value="0.7"></div>
+  <div class="setrow"><span>SFX volume</span><input type="range" id="setSfx" min="0" max="1" step="0.05" value="0.9"></div>
+  <div class="setrow"><span>Ambience volume</span><input type="range" id="setAmb" min="0" max="1" step="0.05" value="0.8"></div>
+  <div class="setrow"><span>Brightness</span><input type="range" id="setBright" min="0.6" max="1.8" step="0.05" value="1"></div>
+  <div class="setrow"><span>Head-bob</span><input type="checkbox" id="setBob" checked></div>
+  <div class="setrow"><span>Visible body &amp; arms</span><input type="checkbox" id="setBody" checked></div>
+  <button class="btn" id="btnSettingsBack">BACK</button>
+</div></div>
+
+<div id="pause" class="overlay hidden">
+  <h1 class="title" style="font-size:42px">PAUSED</h1>
+  <button class="btn" id="btnResume">RESUME</button>
+  <button class="btn" id="btnSave">SAVE GAME</button>
+  <button class="btn" id="btnPauseSettings">SETTINGS</button>
+  <button class="btn" id="btnQuitMenu">QUIT TO MENU</button>
+</div>
+
+<div id="intro" class="overlay hidden">
+  <div class="introLine" id="introText"></div>
+  <button class="btn" id="btnIntroNext" style="margin-top:34px">CONTINUE</button>
+</div>
+
+<div id="noteOverlay" class="overlay hidden"><div class="panel">
+  <h2 id="noteTitle">NOTE</h2>
+  <div class="noteText" id="noteBody"></div>
+  <button class="btn" id="btnNoteClose" style="margin-top:20px">CLOSE [E]</button>
+</div></div>
+
+<div id="codeOverlay" class="overlay hidden"><div class="panel" style="text-align:center">
+  <h2 id="codeTitle">COMBINATION LOCK</h2>
+  <div id="codeDisplay">_ _ _ _</div>
+  <div class="small" id="codeHint" style="margin:0 auto 10px"></div>
+  <div class="small">Type the digits on your keyboard. <kbd>Backspace</kbd> deletes, <kbd>Enter</kbd> tries the lock, <kbd>Esc</kbd> steps back.</div>
+  <button class="btn" id="btnCodeCancel">STEP BACK</button>
+</div></div>
+
+<div id="inventory" class="overlay hidden"><div class="panel">
+  <h2>INVENTORY</h2>
+  <div id="invList"></div>
+  <div class="small" id="invHint"></div>
+  <button class="btn" id="btnInvClose" style="margin-top:16px">CLOSE [Tab]</button>
+</div></div>
+
+<div id="death" class="overlay hidden">
+  <h1 class="title" style="font-size:46px;color:#a03a30">SHE FOUND YOU</h1>
+  <div class="subtitle" id="deathText">The house keeps its own.</div>
+  <button class="btn" id="btnRespawn">WAKE AT CHECKPOINT</button>
+</div>
+
+<div id="ending" class="overlay hidden">
+  <div id="endingTitle">ESCAPE</div>
+  <div class="introLine" id="endingText"></div>
+  <button class="btn" id="btnEndingMenu" style="margin-top:34px">RETURN TO MENU</button>
+</div>
+
+<script src="three.min.js"></script>
+<script src="game.js"></script>
+<script src="characters.js"></script>
+<script src="props.js"></script>
+<script src="audio-v2.js"></script>
+<script src="cutscene.js"></script>
+</body>
+</html>
